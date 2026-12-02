@@ -1,7 +1,7 @@
 name: jscpd
 
 # コピー＆ペーストによる重複が増えていないかを確かめる。jscpd は package.json の依存に
-# 入れず、npx の版指定で固定する。設定は .jscpd.json にあり、JSON にはコメントを
+# 入れず、pnpm dlx の版指定で固定する。設定は .jscpd.json にあり、JSON にはコメントを
 # 書けないので設定の根拠はここに残す。
 #
 # - 版: jscpd 5.4.3（Rust エンジン）。src/ の TSX・CSS、src-tauri/src/ の Rust のほか、
@@ -19,8 +19,11 @@ name: jscpd
 #   落ちることを確認済み）。実測に約 0.5 ポイントの余裕を持たせて 2.8 に置くラチェットとして
 #   扱い、重複を減らして実測が下がったら threshold も引き下げる
 # - ignore（除外しないと 23 ファイル・3 クローン・行 1.08%・トークン 1.45%）:
-#   - package-lock.json: npm の生成物のため外す。測定に入り、package.json と 26 行の
-#     クローンになる。4,449 行あるため、入れたままだと重複率が薄まって低く見える
+#   - pnpm-lock.yaml: pnpm の生成物のため外す。YAML として測定に入り、約 3,000 行あるため、
+#     入れたままだと重複率が薄まって低く見える（2026-12-02 の npm→pnpm 移行時の実測で、
+#     外さないと 27 ファイル・2 クローン・行 0.81%・トークン 0.92%。package-lock.json と
+#     違い package.json とのクローンにはならない）。移行前は package-lock.json を同じ理由で
+#     外していた（上の「除外しないと」の数値は package-lock.json を入れたときのもの）
 #   - src-tauri/Cargo.lock: cargo の生成物のため外す（jscpd は今は拾わないが明示的に外す）
 #   - README.md・.vscode/・src-tauri/icons/・icon.drawio.png は jscpd が測らないため書かない
 #   - 手元で測るときは --ignore を渡さず .jscpd.json を使う。CLI の --ignore は .jscpd.json の
@@ -40,5 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # pnpm の版は package.json の packageManager と揃える。
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.25.1
+
       - name: jscpd
-        run: npx --yes jscpd@5.4.3 --no-tips --no-colors .
+        run: pnpm dlx jscpd@5.4.3 --no-tips --no-colors .

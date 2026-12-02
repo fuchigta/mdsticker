@@ -1,7 +1,7 @@
 {
   "threshold": 2.8,
   "ignore": [
-    "package-lock.json",
+    "pnpm-lock.yaml",
     "src-tauri/Cargo.lock"
   ],
   "reporters": ["console"]
