@@ -9,7 +9,7 @@ jobs:
   complexity:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: moznion/cccc-action@v1.1.2
         with:
           version: v1.8.6
@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Tauri on Linux links against GTK / WebKitGTK; the app itself ships
       # only for macOS / Windows, but these libraries let the crate (and its
