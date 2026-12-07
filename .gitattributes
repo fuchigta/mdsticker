@@ -1,0 +1,13 @@
+# Normalize all text files to LF.
+* text=auto eol=lf
+
+# Binary assets.
+*.png binary
+*.ico binary
+*.icns binary
+
+# Applied sqlx migrations must stay byte-for-byte identical: sqlx stores a
+# SHA-384 checksum of each migration in _sqlx_migrations and Migrator::run
+# fails with VersionMismatch when the file changes (including line endings).
+# This file is committed with CRLF, so keep it out of EOL conversion.
+src-tauri/db/001_init.sql -text
