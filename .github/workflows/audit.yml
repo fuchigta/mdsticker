@@ -1,0 +1,42 @@
+name: audit
+
+# 依存が CI の Node.js・プラットフォームに対応しているかを確かめる。
+#
+# - 版: pnpm は package.json の packageManager に従い（12.25.1）、Node 24。
+#   pnpm/action-setup は version 未指定時に packageManager を読む。`pnpm audit engines` は
+#   pnpm 12.24.0 で追加されたため packageManager は 12.24.0 以降に保つこと
+# - 見るもの: pnpm-lock.yaml の packages に記録された各依存の engines（node・pnpm）と
+#   os・cpu・libc を、実行中の Node.js とプラットフォームに照らし、インストール対象のうち
+#   対応外のものがあれば終了コード 1 で落ちる。node_modules 内の package.json ではなく
+#   lockfile を読む。判定はこのジョブの Node 24 と ubuntu-latest（linux-x64・glibc）に対する
+#   もので、publish.yml の環境（Node lts/*・macOS・Windows）は見ない
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engines:
+    name: audit-engines
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit engines
+        run: pnpm audit engines
