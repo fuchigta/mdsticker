@@ -41,9 +41,10 @@ name: mutation
 #   0 mutants.
 # - No equivalent mutants were found. Since the whole scope has 0 survivors, the
 #   limit is 0: any survivor in the diff fails. Kill survivors with tests; if an
-#   equivalent mutant ever appears, do not use #[mutants::skip] (it removes the
-#   whole function and loses detection power) but explain it in the PR and
-#   raise this limit.
+#   equivalent mutant ever appears, exclude it with a reasoned #[mutants::skip]
+#   or exclude_re instead of raising this limit (raising the limit would also
+#   let real survivors through). Note #[mutants::skip] removes the whole
+#   function, so prefer exclude_re when the function has other mutants.
 #
 # Runs only when the crate's sources or the mutation testing setup change; plan
 # also checks the diff itself, so this is only a coarse filter.
