@@ -8,22 +8,25 @@ name: jscpd
 #   HTML・JSON・YAML・TOML・SQL も測る
 # - 検出の基準: 既定値（min-tokens 50・min-lines 5・mode mild）で exact のみ。
 #   .gitignore は既定で除外される（node_modules/、src-tauri/target/ など）
-# - 実測（2026-11-24）: 22 ファイル・2 クローン、重複率は行 2.29%・トークン 2.60%（この jscpd.yml を含む）
+# - 実測（2026-12-27）: 25 ファイル・2 クローン、重複率は行 2.05%・トークン 2.23%
 #   - index.html と trashbox.html（24 行）: Vite の 2 つの入口 HTML で、読み込む
 #     スクリプト以外が同じ（インラインの style を含む）
 #   - src-tauri/src/lib.rs の recover_stickers と restore_stickers（18 行）:
 #     付箋ウィンドウを作る WebviewWindowBuilder の呼び出し
 #   - どちらも本番コード。Rust のテストは #[cfg(test)] で同じファイルにあるためパスでは
 #     外せず測定に含まれるが、現状テスト由来のクローンは無い
-# - threshold: 行の重複率と比べられ、超えたときだけ失敗する（2.29 では通り 2.28 では
-#   落ちることを確認済み）。実測に約 0.5 ポイントの余裕を持たせて 2.8 に置くラチェットとして
-#   扱い、重複を減らして実測が下がったら threshold も引き下げる
-# - ignore（除外しないと 23 ファイル・3 クローン・行 1.08%・トークン 1.45%）:
-#   - pnpm-lock.yaml: pnpm の生成物のため外す。YAML として測定に入り、約 3,000 行あるため、
-#     入れたままだと重複率が薄まって低く見える（2026-12-02 の npm→pnpm 移行時の実測で、
-#     外さないと 27 ファイル・2 クローン・行 0.81%・トークン 0.92%。package-lock.json と
-#     違い package.json とのクローンにはならない）。移行前は package-lock.json を同じ理由で
-#     外していた（上の「除外しないと」の数値は package-lock.json を入れたときのもの）
+# - threshold: 行の重複率と比べられ、超えたときだけ失敗する（2.05 では通り 2.04 では
+#   落ちることを確認済み）。2.8 は導入時の実測 2.29%（2026-11-24）に約 0.5 ポイントの余裕を
+#   持たせた値。ラチェットとして扱い、重複を減らして実測が下がったら threshold も引き下げる
+# - ignore（ignore を空にすると 32 ファイル・7 クローン・行 1.85%・トークン 1.93%。2026-12-27）:
+#   - pnpm-lock.yaml: pnpm の生成物のため外す。YAML として測定に入り、約 2,700 行あるため、
+#     入れたままだと重複率が薄まって低く見える（これだけ外さないと 26 ファイル・2 クローン・
+#     行 0.88%・トークン 0.96%）
+#   - .github/workflows/**: CI の定型部分はワークフローごとに同じ形で並ぶのが自然で、製品コードの
+#     重複ではないため外す。PR 用の concurrency ブロックを 5 本に入れると permissions から jobs
+#     までが同一になり、外さないと 31 ファイル・7 クローン・行 3.78% で threshold を超える。
+#     ワークフロー同士の重複は検出されないので、レビューで見る。.github/ のほかのファイル
+#     （dependabot.yml・scripts/）は対象に残る
 #   - src-tauri/Cargo.lock: cargo の生成物のため外す（jscpd は今は拾わないが明示的に外す）
 #   - README.md・.vscode/・src-tauri/icons/・icon.drawio.png は jscpd が測らないため書かない
 #   - 手元で測るときは --ignore を渡さず .jscpd.json を使う。CLI の --ignore は .jscpd.json の
@@ -35,6 +38,15 @@ on:
 
 permissions:
   contents: read
+
+# 同じ PR に続けて push したら、古い実行をキャンセルして最新のコミットだけを検査する。
+# - group: PR では「ワークフロー名-PR 番号」なので、別の PR や別のワークフローとは競合しない。
+#   push には PR 番号が無く run_id（実行ごとに一意）になるので、main の実行は互いに待たない
+# - github.ref を使わない理由: main の実行が同じ group に並び、cancel-in-progress が false でも
+#   待機中の実行は後から来た実行に置き換えられてキャンセルされるため
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   jscpd:
