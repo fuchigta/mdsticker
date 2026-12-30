@@ -8,6 +8,9 @@ Tauri 2 の付箋アプリです。フロントは `src/`（React + TypeScript�
 - 依存の導入: `pnpm install --frozen-lockfile`（pnpm の版は `package.json` の `packageManager`）
 - フロントの型検査とビルド: `pnpm build`
 - テスト: `src-tauri/` で `cargo test`。Linux では GTK / WebKitGTK の開発パッケージが要る（一覧は `.github/workflows/check.yml`）
+  - 書き換えながら繰り返すときは `cargo test --lib`。テストは今のところすべて lib にあるので件数は減らず、アプリ本体の lib と実行ファイルを作らない分だけ速い（1 行変更後で約 18 秒 → 約 4 秒、2026-12-30 実測）。
+  - 名前で絞るときも `cargo test --lib <名前>` とする。`--lib` を付けないと、絞ってもビルドの待ち時間は変わらない。
+  - 終える前に、`--lib` なしの `cargo test` を 1 回通す（`main.rs` のビルドと doctest も含む、CI と同じ範囲）。
 - 重複の検査: `pnpm dlx jscpd@5.4.3 --no-tips --no-colors .`
 
 テストは Rust 側だけにあります（proptest の性質テストを含む）。フロントを変えたときに自動で確かめられるのは `pnpm build` までです。PR の CI では走らない（タグ push の配布ビルドで初めて走る）ので、手元で実行します。
